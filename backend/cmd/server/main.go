@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -8,10 +7,15 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/joho/godotenv"
 	"github.com/yasinsaee/LifeSim/backend/internal/bootstrap"
 )
 
 func main() {
+	if err := godotenv.Load(".env"); err != nil {
+		log.Printf("warning: could not load .env: %v", err)
+	}
+
 	cfg, err := bootstrap.LoadConfig()
 	if err != nil {
 		log.Fatalf("load config: %v", err)

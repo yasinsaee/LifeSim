@@ -3,6 +3,7 @@ module github.com/yasinsaee/LifeSim/backend
 go 1.27.4
 
 require (
+	github.com/joho/godotenv v1.5.1
 	github.com/labstack/echo/v4 v4.16.6
 	go.mongodb.org/mongo-driver/v2 v2.10.1
 )
