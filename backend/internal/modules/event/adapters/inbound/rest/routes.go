@@ -7,13 +7,12 @@ import (
 
 func RegisterRoutes(api *echo.Group, uc application.UseCases) {
 	handler := NewHandler(uc)
-	events := api.Group("/events")
 
-	events.POST("", handler.Create)
-	events.GET("", handler.List)
-	events.GET("/:id", handler.GetByID)
-	events.PUT("/:id", handler.Update)
-	events.PATCH("/:id/activate", handler.Activate)
-	events.PATCH("/:id/deactivate", handler.Deactivate)
-	events.DELETE("/:id", handler.Delete)
+	api.POST("", handler.Create)
+	api.GET("", handler.List)
+	api.GET("/:id", handler.GetByID)
+	api.PUT("/:id", handler.Update)
+	api.PATCH("/:id/activate", handler.Activate)
+	api.PATCH("/:id/deactivate", handler.Deactivate)
+	api.DELETE("/:id", handler.Delete)
 }
