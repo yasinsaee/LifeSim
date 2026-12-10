@@ -1,9 +1,11 @@
-
 package simulationadapter
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
 	"math/rand/v2"
+	"sort"
 
 	eventapp "github.com/yasinsaee/LifeSim/backend/internal/modules/event/application"
 	eventdomain "github.com/yasinsaee/LifeSim/backend/internal/modules/event/domain"
@@ -33,7 +35,9 @@ func (p *EventProvider) SelectEligibleEvent(
 
 	var eligible []*eventdomain.Event
 	var totalWeight uint64
-
+	sort.Slice(eligible, func(i, j int) bool {
+		return eligible[i].ID < eligible[j].ID
+	})
 	for _, event := range events {
 		if event == nil || !event.IsEligible(age) || event.Weight == 0 {
 			continue
@@ -47,7 +51,14 @@ func (p *EventProvider) SelectEligibleEvent(
 		return nil, nil
 	}
 
-	randomWeight := rand.Uint64N(totalWeight)
+	seed := sha256.Sum256([]byte(executionID))
+
+	rng := rand.New(rand.NewPCG(
+		binary.LittleEndian.Uint64(seed[:8]),
+		binary.LittleEndian.Uint64(seed[8:16]),
+	))
+
+	randomWeight := rng.Uint64N(totalWeight)
 
 	for _, event := range eligible {
 		weight := uint64(event.Weight)
@@ -64,10 +75,7 @@ func (p *EventProvider) SelectEligibleEvent(
 	return nil, nil
 }
 
-func (p *EventProvider) GetEventDetails(
-	ctx context.Context,
-	eventID string,
-) (*simulationapp.EventDetails, error) {
+func (p *EventProvider) GetEventDetails(ctx context.Context, eventID string) (*simulationapp.EventDetails, error) {
 	event, err := p.events.GetByID(ctx, eventID)
 	if err != nil {
 		return nil, err
@@ -90,6 +98,13 @@ func (p *EventProvider) GetEventDetails(
 			ID:          choice.ID,
 			Text:        choice.Text,
 			Description: choice.Description,
+			Effect: simulationapp.EventEffect{
+				Health:    choice.Effect.Health,
+				Happiness: choice.Effect.Happiness,
+				Smarts:    choice.Effect.Smarts,
+				Looks:     choice.Effect.Looks,
+				Money:     choice.Effect.Money,
+			},
 		})
 	}
 

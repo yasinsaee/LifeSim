@@ -91,6 +91,7 @@ func (r *Repository) SaveIfRevisionMatches(
 				"history":           life.History,
 				"last_execution_id": life.LastExecutionID,
 				"revision":          life.Revision,
+				"applied_effects":   life.AppliedEffects,
 			},
 		},
 	)

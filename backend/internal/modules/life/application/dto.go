@@ -18,8 +18,9 @@ type EndLifeInput struct {
 }
 
 type ApplyEffectInput struct {
-	CharacterID string
+	CharacterID  string
 	ExpectedTurn uint64
+	EffectID     string
 	Delta        domain.Delta
 	Money        int64
 	Note         string

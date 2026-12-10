@@ -66,4 +66,21 @@ type EventChoice struct {
 	ID          string
 	Text        string
 	Description string
+	Effect      EventEffect
+}
+
+type EventEffect struct {
+	Health    int
+	Happiness int
+	Smarts    int
+	Looks     int
+	Money     int64
+}
+
+type EffectInput struct {
+	CharacterID  string
+	ExpectedTurn uint64
+	EffectID     string
+	Effect       EventEffect
+	Note         string
 }

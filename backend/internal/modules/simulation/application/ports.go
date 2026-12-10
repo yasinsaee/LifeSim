@@ -84,3 +84,10 @@ type ChoiceProvider interface {
 		turn uint64,
 	) (*SelectedChoice, error)
 }
+
+type EffectProvider interface {
+	Apply(
+		ctx context.Context,
+		input EffectInput,
+	) error
+}

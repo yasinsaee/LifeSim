@@ -256,9 +256,17 @@ func (s *Service) ApplyEffect(ctx context.Context, input ApplyEffectInput) (*dom
 		return nil, domain.ErrInvalidCharacterID
 	}
 
+	if input.EffectID == "" {
+		return nil, domain.ErrInvalidEffectID
+	}
+
 	life, err := s.Get(ctx, input.CharacterID)
 	if err != nil {
 		return nil, err
+	}
+
+	if life.HasAppliedEffect(input.EffectID) {
+		return life, nil
 	}
 
 	if life.Turn != input.ExpectedTurn {
@@ -268,6 +276,7 @@ func (s *Service) ApplyEffect(ctx context.Context, input ApplyEffectInput) (*dom
 	expectedRevision := life.Revision
 
 	if err := life.ApplyEffect(
+		input.EffectID,
 		input.Delta,
 		input.Money,
 		input.Note,

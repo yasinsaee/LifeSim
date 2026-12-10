@@ -12,6 +12,7 @@ import (
 	simulationadapter "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters/simulation"
 	bootstrapmodules "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/modules"
 	simulationapp "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application"
+	simulationsteps "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application/steps"
 	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 	"github.com/yasinsaee/LifeSim/backend/internal/platforms/random"
 )
@@ -66,11 +67,18 @@ func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 		return nil, err
 	}
 
-	advanceLifeStep := simulationadapter.NewAdvanceLifeStep(life.Service)
-	choiceProvider := simulationadapter.NewChoiceProvider(playerChoice.Service)
 	eventProvider := simulationadapter.NewEventProvider(event.Service)
+	choiceProvider := simulationadapter.NewChoiceProvider(playerChoice.Service)
+	effectProvider := simulationadapter.NewEffectProvider(life.Service)
 
-	generateEventStep := simulationapp.NewGenerateEventStep(eventProvider)
+	steps := []simulationapp.TurnStep{
+		simulationadapter.NewAdvanceLifeStep(life.Service),
+		simulationsteps.NewGenerateEventStep(eventProvider),
+		simulationsteps.NewApplyChoiceStep(
+			eventProvider,
+			effectProvider,
+		),
+	}
 
 	simulation, err := bootstrapmodules.NewSimulationModule(
 		ctx,
@@ -78,8 +86,7 @@ func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 		systemClock,
 		choiceProvider,
 		eventProvider,
-		advanceLifeStep,
-		generateEventStep,
+		steps...,
 	)
 	if err != nil {
 		return nil, err

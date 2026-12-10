@@ -10,4 +10,5 @@ func RegisterRoutes(g *echo.Group, service application.UseCases) {
 	handler := NewHandler(service)
 
 	g.POST("/:characterID/advance", handler.Advance)
+	g.POST("/:characterID/resume", handler.Resume)
 }

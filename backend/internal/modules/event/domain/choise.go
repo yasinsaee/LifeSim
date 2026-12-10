@@ -11,13 +11,20 @@ type Choice struct {
 	ID          string
 	Text        string
 	Description string
+	Effect      Effect
 }
 
-func NewChoice(id, text, description string) (*Choice, error) {
+func NewChoice(
+	id string,
+	text string,
+	description string,
+	effect Effect,
+) (*Choice, error) {
 	choice := &Choice{
 		ID:          id,
 		Text:        text,
 		Description: description,
+		Effect:      effect,
 	}
 
 	if err := choice.Validate(); err != nil {

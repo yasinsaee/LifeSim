@@ -13,6 +13,7 @@ type Life struct {
 	History         []HistoryEntry
 	LastExecutionID string
 	Revision        uint64
+	AppliedEffects  []string
 }
 
 func NewLife(id string, characterID string, birthDate Date, currentDate Date, dice Dice) (*Life, error) {
@@ -77,7 +78,15 @@ func (l *Life) AdvanceTurn() error {
 	return nil
 }
 
-func (l *Life) ApplyEffect(delta Delta, money int64, note string) error {
+func (l *Life) ApplyEffect(effectID string, delta Delta, money int64, note string) error {
+	if effectID == "" {
+		return ErrInvalidEffectID
+	}
+
+	if l.HasAppliedEffect(effectID) {
+		return nil
+	}
+
 	if l.Status != StatusAlive {
 		return ErrLifeAlreadyEnded
 	}
@@ -91,7 +100,12 @@ func (l *Life) ApplyEffect(delta Delta, money int64, note string) error {
 		return ErrInvalidMoney
 	}
 
-	entry, err := NewHistoryEntry(l.Turn, l.Age, l.CurrentDate, note)
+	entry, err := NewHistoryEntry(
+		l.Turn,
+		l.Age,
+		l.CurrentDate,
+		note,
+	)
 	if err != nil {
 		return err
 	}
@@ -99,6 +113,7 @@ func (l *Life) ApplyEffect(delta Delta, money int64, note string) error {
 	l.Attributes.Apply(delta)
 	l.Money += money
 	l.History = append(l.History, entry)
+	l.AppliedEffects = append(l.AppliedEffects, effectID)
 
 	if l.Attributes.Health == 0 {
 		return l.End()
@@ -114,4 +129,14 @@ func (l *Life) End() error {
 
 	l.Status = StatusDead
 	return nil
+}
+
+func (l *Life) HasAppliedEffect(effectID string) bool {
+	for _, id := range l.AppliedEffects {
+		if id == effectID {
+			return true
+		}
+	}
+
+	return false
 }

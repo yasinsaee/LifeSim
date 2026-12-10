@@ -35,6 +35,10 @@ type EventChoiceResponse struct {
 	Description string `json:"description,omitempty"`
 }
 
+type ResumeRequest struct {
+	ExpectedTurn *uint64 `json:"expected_turn"`
+}
+
 func toAdvanceResponse(result *application.TurnResponse) *AdvanceResponse {
 	if result == nil {
 		return nil

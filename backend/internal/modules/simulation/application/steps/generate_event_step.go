@@ -1,26 +1,25 @@
-package application
+package steps
 
 import (
 	"context"
 	"errors"
+
+	simulationapp "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application"
 )
 
 var ErrInvalidTurnState = errors.New("invalid turn state")
 
 type GenerateEventStep struct {
-	events EventProvider
+	events simulationapp.EventProvider
 }
 
-func NewGenerateEventStep(events EventProvider) *GenerateEventStep {
+func NewGenerateEventStep(events simulationapp.EventProvider) *GenerateEventStep {
 	return &GenerateEventStep{
 		events: events,
 	}
 }
 
-func (s *GenerateEventStep) Execute(
-	ctx context.Context,
-	state *TurnState,
-) error {
+func (s *GenerateEventStep) Execute(ctx context.Context, state *simulationapp.TurnState) error {
 	if state == nil || state.Life == nil {
 		return ErrInvalidTurnState
 	}
@@ -48,4 +47,4 @@ func (s *GenerateEventStep) Execute(
 	return nil
 }
 
-var _ TurnStep = (*GenerateEventStep)(nil)
+var _ simulationapp.TurnStep = (*GenerateEventStep)(nil)

@@ -13,23 +13,24 @@ type AgeRangeRecord struct {
 }
 
 type ChoiceRecord struct {
-	ID          string `bson:"id"`
-	Text        string `bson:"text"`
-	Description string `bson:"description,omitempty"`
+	ID          string        `bson:"id"`
+	Text        string        `bson:"text"`
+	Description string        `bson:"description,omitempty"`
+	Effect      domain.Effect `bson:"effect"`
 }
 
 type EventRecord struct {
-	ID          bson.ObjectID       `bson:"_id,omitempty"`
-	Code        string              `bson:"code"`
-	Title       string              `bson:"title"`
-	Description string              `bson:"description,omitempty"`
+	ID          bson.ObjectID        `bson:"_id,omitempty"`
+	Code        string               `bson:"code"`
+	Title       string               `bson:"title"`
+	Description string               `bson:"description,omitempty"`
 	Category    domain.EventCategory `bson:"category"`
 	Status      domain.EventStatus   `bson:"status"`
-	Weight      uint32              `bson:"weight"`
-	AgeRange    AgeRangeRecord      `bson:"age_range"`
-	Choices     []ChoiceRecord      `bson:"choices"`
-	CreatedAt   time.Time           `bson:"created_at"`
-	UpdatedAt   time.Time           `bson:"updated_at"`
+	Weight      uint32               `bson:"weight"`
+	AgeRange    AgeRangeRecord       `bson:"age_range"`
+	Choices     []ChoiceRecord       `bson:"choices"`
+	CreatedAt   time.Time            `bson:"created_at"`
+	UpdatedAt   time.Time            `bson:"updated_at"`
 }
 
 func toRecord(event *domain.Event) *EventRecord {
@@ -60,6 +61,7 @@ func toRecord(event *domain.Event) *EventRecord {
 			ID:          choice.ID,
 			Text:        choice.Text,
 			Description: choice.Description,
+			Effect:      choice.Effect,
 		})
 	}
 
@@ -89,6 +91,7 @@ func toDomain(record *EventRecord) *domain.Event {
 			ID:          choice.ID,
 			Text:        choice.Text,
 			Description: choice.Description,
+			Effect:      choice.Effect,
 		})
 	}
 

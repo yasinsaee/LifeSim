@@ -13,11 +13,18 @@ type LifeRecord struct {
 	Attributes      domain.Attributes     `bson:"attributes"`
 	Money           int64                 `bson:"money"`
 	History         []domain.HistoryEntry `bson:"history"`
+	AppliedEffects  []string              `bson:"applied_effects"`
 	LastExecutionID string                `bson:"last_execution_id"`
 	Revision        uint64                `bson:"revision"`
 }
 
 func toRecord(life *domain.Life) *LifeRecord {
+	history := make([]domain.HistoryEntry, len(life.History))
+	copy(history, life.History)
+
+	appliedEffects := make([]string, len(life.AppliedEffects))
+	copy(appliedEffects, life.AppliedEffects)
+
 	return &LifeRecord{
 		ID:              life.ID,
 		CharacterID:     life.CharacterID,
@@ -28,7 +35,8 @@ func toRecord(life *domain.Life) *LifeRecord {
 		Status:          life.Status,
 		Attributes:      life.Attributes,
 		Money:           life.Money,
-		History:         life.History,
+		History:         history,
+		AppliedEffects:  appliedEffects,
 		LastExecutionID: life.LastExecutionID,
 		Revision:        life.Revision,
 	}
@@ -37,6 +45,9 @@ func toRecord(life *domain.Life) *LifeRecord {
 func toDomain(record *LifeRecord) *domain.Life {
 	history := make([]domain.HistoryEntry, len(record.History))
 	copy(history, record.History)
+
+	appliedEffects := make([]string, len(record.AppliedEffects))
+	copy(appliedEffects, record.AppliedEffects)
 
 	return &domain.Life{
 		ID:              record.ID,
@@ -49,6 +60,7 @@ func toDomain(record *LifeRecord) *domain.Life {
 		Attributes:      record.Attributes,
 		Money:           record.Money,
 		History:         history,
+		AppliedEffects:  appliedEffects,
 		LastExecutionID: record.LastExecutionID,
 		Revision:        record.Revision,
 	}
