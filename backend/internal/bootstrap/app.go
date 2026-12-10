@@ -17,12 +17,12 @@ import (
 var _ database.Database = (*mongodb.Client)(nil)
 
 type App struct {
-	cfg    Config
-	logger *slog.Logger
-	echo   *echo.Echo
-	server *http.Server
+	cfg     Config
+	logger  *slog.Logger
+	echo    *echo.Echo
+	server  *http.Server
 	mongo   *mongodb.Client
-	dbs     []database.Database 
+	dbs     []database.Database
 	indexes []mongodb.IndexSpec
 }
 
@@ -46,7 +46,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (_ *App, err erro
 	a.echo = newEcho(cfg.HTTP, logger)
 	registerHealthRoutes(a.echo, logger, map[string]database.Pinger{"mongodb": a.mongo})
 
-	if err = a.registerModules(); err != nil {
+	if err = a.registerModules(ctx); err != nil {
 		return nil, fmt.Errorf("register modules: %w", err)
 	}
 	if err = a.mongo.EnsureIndexes(ctx, a.indexes...); err != nil {

@@ -16,10 +16,15 @@ type SimulationModule struct {
 	Service *simulationapp.Service
 }
 
-func NewSimulationModule(db *mongo.Database, systemClock clock.Clock, steps ...simulationapp.TurnStep) (*SimulationModule, error) {
+func NewSimulationModule(
+	ctx context.Context,
+	db *mongo.Database,
+	systemClock clock.Clock,
+	steps ...simulationapp.TurnStep,
+) (*SimulationModule, error) {
 	repository := simulationmongo.NewRepository(db)
 
-	if err := repository.EnsureIndexes(context.Background()); err != nil {
+	if err := repository.EnsureIndexes(ctx); err != nil {
 		return nil, err
 	}
 

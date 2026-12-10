@@ -1,9 +1,11 @@
 package bootstrap
 
-func (a *App) registerModules() error {
+import "context"
+
+func (a *App) registerModules(ctx context.Context) error {
 	api := a.echo.Group("/api/v1")
 
-	modules, err := NewModules(a.mongo.Database())
+	modules, err := NewModules(ctx, a.mongo.Database())
 	if err != nil {
 		return err
 	}

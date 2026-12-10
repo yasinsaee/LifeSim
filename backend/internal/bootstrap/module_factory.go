@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"context"
+
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
 	characteradapter "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters/character"
@@ -16,7 +18,7 @@ type Modules struct {
 	Simulation *bootstrapmodules.SimulationModule
 }
 
-func NewModules(db *mongo.Database) (*Modules, error) {
+func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 	// Shared dependencies.
 	systemClock := clock.NewSystemClock()
 
@@ -30,7 +32,7 @@ func NewModules(db *mongo.Database) (*Modules, error) {
 
 	// Simulation advances Life through a turn step.
 	advanceLifeStep := lifeadapter.NewAdvanceLifeStep(life.Service)
-	simulation, err := bootstrapmodules.NewSimulationModule(db, systemClock, advanceLifeStep)
+	simulation, err := bootstrapmodules.NewSimulationModule(ctx, db, systemClock, advanceLifeStep)
 
 	if err != nil {
 		return nil, err
