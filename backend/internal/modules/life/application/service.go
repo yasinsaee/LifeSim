@@ -2,7 +2,10 @@ package application
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
+	"fmt"
 
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/life/domain"
 	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
@@ -18,31 +21,72 @@ var (
 type UseCases interface {
 	Create(ctx context.Context, input CreateLifeInput) (*domain.Life, error)
 	Get(ctx context.Context, characterID string) (*domain.Life, error)
-	AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*domain.Life, error)
-	End(ctx context.Context, input EndLifeInput) (*domain.Life, error)
+	AdvanceTurn(
+		ctx context.Context,
+		input AdvanceTurnInput,
+	) (*domain.Life, error)
+	End(
+		ctx context.Context,
+		input EndLifeInput,
+	) (*domain.Life, error)
 }
 
 type Service struct {
 	repo       Repository
 	characters CharacterProvider
 	clock      clock.Clock
+	newID      func() (string, error)
 }
 
-func NewService(repo Repository, characters CharacterProvider, clock clock.Clock) *Service {
-	return &Service{
-		repo:       repo,
-		characters: characters,
-		clock:      clock,
+var _ UseCases = (*Service)(nil)
+
+type Option func(*Service)
+
+func WithIDGenerator(generator func() (string, error)) Option {
+	return func(s *Service) {
+		s.newID = generator
 	}
 }
 
-func (s *Service) Create(ctx context.Context, input CreateLifeInput) (*domain.Life, error) {
+func NewService(
+	repo Repository,
+	characters CharacterProvider,
+	systemClock clock.Clock,
+	opts ...Option,
+) *Service {
+	service := &Service{
+		repo:       repo,
+		characters: characters,
+		clock:      systemClock,
+		newID:      randomID,
+	}
+
+	for _, option := range opts {
+		option(service)
+	}
+
+	return service
+}
+
+func (s *Service) Create(
+	ctx context.Context,
+	input CreateLifeInput,
+) (*domain.Life, error) {
+	if input.CharacterID == "" {
+		return nil, domain.ErrInvalidCharacterID
+	}
+
 	character, err := s.characters.GetInfo(ctx, input.CharacterID)
 	if err != nil {
 		return nil, err
 	}
+
 	if character == nil {
 		return nil, ErrCharacterNotFound
+	}
+
+	if character.BirthDate.IsZero() {
+		return nil, domain.ErrInvalidDate
 	}
 
 	existing, err := s.repo.GetByCharacterID(ctx, input.CharacterID)
@@ -54,6 +98,15 @@ func (s *Service) Create(ctx context.Context, input CreateLifeInput) (*domain.Li
 		return nil, ErrLifeExists
 	}
 
+	id := input.ID
+	if id == "" {
+		id, err = s.newID()
+		if err != nil {
+			return nil, fmt.Errorf("generate life id: %w", err)
+		}
+	}
+
+	now := s.clock.Now().UTC()
 	birthDate := character.BirthDate.UTC()
 
 	lifeBirthDate := domain.Date{
@@ -61,7 +114,6 @@ func (s *Service) Create(ctx context.Context, input CreateLifeInput) (*domain.Li
 		Month: int(birthDate.Month()),
 		Day:   birthDate.Day(),
 	}
-	now := s.clock.Now()
 
 	currentDate := domain.Date{
 		Year:  now.Year(),
@@ -70,12 +122,11 @@ func (s *Service) Create(ctx context.Context, input CreateLifeInput) (*domain.Li
 	}
 
 	life, err := domain.NewLife(
-		input.ID,
+		id,
 		input.CharacterID,
 		lifeBirthDate,
 		currentDate,
 	)
-
 	if err != nil {
 		return nil, err
 	}
@@ -91,6 +142,10 @@ func (s *Service) Get(
 	ctx context.Context,
 	characterID string,
 ) (*domain.Life, error) {
+	if characterID == "" {
+		return nil, domain.ErrInvalidCharacterID
+	}
+
 	life, err := s.repo.GetByCharacterID(ctx, characterID)
 	if err != nil {
 		return nil, err
@@ -103,7 +158,14 @@ func (s *Service) Get(
 	return life, nil
 }
 
-func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*domain.Life, error) {
+func (s *Service) AdvanceTurn(
+	ctx context.Context,
+	input AdvanceTurnInput,
+) (*domain.Life, error) {
+	if input.CharacterID == "" {
+		return nil, domain.ErrInvalidCharacterID
+	}
+
 	if input.ExecutionID == "" {
 		return nil, domain.ErrInvalidExecutionID
 	}
@@ -125,21 +187,19 @@ func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*dom
 	if life.Turn != input.ExpectedTurn {
 		return nil, ErrTurnConflict
 	}
-
-	expectedTurn := life.Turn
-	expectedStatus := life.Status
+	expectedRevision := life.Revision
 
 	if err := life.AdvanceTurn(); err != nil {
 		return nil, err
 	}
 
 	life.LastExecutionID = input.ExecutionID
+	life.Revision++
 
-	if err := s.repo.SaveIfStateMatches(
+	if err := s.repo.SaveIfRevisionMatches(
 		ctx,
 		life,
-		expectedTurn,
-		expectedStatus,
+		expectedRevision,
 	); err != nil {
 		return nil, err
 	}
@@ -147,22 +207,44 @@ func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*dom
 	return life, nil
 }
 
-func (s *Service) End(ctx context.Context, input EndLifeInput) (*domain.Life, error) {
+func (s *Service) End(
+	ctx context.Context,
+	input EndLifeInput,
+) (*domain.Life, error) {
+	if input.CharacterID == "" {
+		return nil, domain.ErrInvalidCharacterID
+	}
+
 	life, err := s.Get(ctx, input.CharacterID)
 	if err != nil {
 		return nil, err
 	}
 
-	expectedTurn := life.Turn
-	expectedStatus := life.Status
+	expectedRevision := life.Revision
 
 	if err := life.End(); err != nil {
 		return nil, err
 	}
 
-	if err := s.repo.SaveIfStateMatches(ctx, life, expectedTurn, expectedStatus); err != nil {
+	life.Revision++
+
+	if err := s.repo.SaveIfRevisionMatches(
+		ctx,
+		life,
+		expectedRevision,
+	); err != nil {
 		return nil, err
 	}
 
 	return life, nil
+}
+
+func randomID() (string, error) {
+	value := make([]byte, 16)
+
+	if _, err := rand.Read(value); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(value), nil
 }
