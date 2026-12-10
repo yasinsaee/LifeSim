@@ -1,4 +1,3 @@
-
 package application
 
 import (
@@ -35,8 +34,17 @@ type ExecutionRepository interface {
 		ownerID string,
 		expectedStep int,
 		nextStep int,
+		state *domain.ExecutionState,
 		now time.Time,
 		leaseUntil time.Time,
+	) error
+
+	WaitForChoices(
+		ctx context.Context,
+		executionID string,
+		ownerID string,
+		state *domain.ExecutionState,
+		now time.Time,
 	) error
 
 	Fail(
@@ -53,4 +61,20 @@ type ExecutionRepository interface {
 		result *domain.TurnResult,
 		now time.Time,
 	) error
+}
+
+type EventProvider interface {
+	SelectEligibleEvent(
+		ctx context.Context,
+		age uint16,
+	) (*PendingEvent, error)
+}
+
+type ChoiceProvider interface {
+	GetSelectedChoice(
+		ctx context.Context,
+		lifeID string,
+		eventID string,
+		turn uint64,
+	) (*SelectedChoice, error)
 }

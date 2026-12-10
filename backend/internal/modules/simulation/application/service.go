@@ -13,34 +13,47 @@ import (
 )
 
 var (
-	ErrLifeNotFound = errors.New("life not found")
-	ErrNoTurnSteps  = errors.New("no turn steps configured")
-	ErrTurnConflict = errors.New("turn conflict")
+	ErrLifeNotFound        = errors.New("life not found")
+	ErrNoTurnSteps         = errors.New("no turn steps configured")
+	ErrTurnConflict        = errors.New("turn conflict")
+	ErrChoiceNotSelected   = errors.New("event choice not selected")
+	ErrExecutionNotWaiting = errors.New("execution is not waiting for choices")
 )
 
 const executionLeaseDuration = 2 * time.Minute
 
 type UseCases interface {
 	Advance(ctx context.Context, input AdvanceInput) (*LifeState, error)
+	Resume(ctx context.Context, input ResumeInput) (*LifeState, error)
 }
 
 type Service struct {
 	executions ExecutionRepository
+	choices    ChoiceProvider
 	clock      clock.Clock
 	steps      []TurnStep
 }
 
 var _ UseCases = (*Service)(nil)
 
-func NewService(executions ExecutionRepository, clock clock.Clock, steps ...TurnStep) *Service {
+func NewService(
+	executions ExecutionRepository,
+	choiceProvider ChoiceProvider,
+	systemClock clock.Clock,
+	steps ...TurnStep,
+) *Service {
 	return &Service{
 		executions: executions,
-		clock:      clock,
+		choices:    choiceProvider,
+		clock:      systemClock,
 		steps:      steps,
 	}
 }
 
-func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, error) {
+func (s *Service) Advance(
+	ctx context.Context,
+	input AdvanceInput,
+) (*LifeState, error) {
 	if input.CharacterID == "" {
 		return nil, domain.ErrInvalidCharacterID
 	}
@@ -64,10 +77,106 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 		return toLifeState(execution.Result)
 	}
 
+	if execution.Status == domain.ExecutionWaitingForChoices {
+		return nil, ErrTurnConflict
+	}
+
 	if execution.TotalSteps != len(s.steps) {
 		return nil, fmt.Errorf(
 			"execution step count mismatch: stored=%d configured=%d",
 			execution.TotalSteps,
+			len(s.steps),
+		)
+	}
+
+	return s.run(ctx, execution, input.ExpectedTurn, nil)
+}
+
+func (s *Service) Resume(
+	ctx context.Context,
+	input ResumeInput,
+) (*LifeState, error) {
+	if input.CharacterID == "" {
+		return nil, domain.ErrInvalidCharacterID
+	}
+
+	if input.ExpectedTurn == ^uint64(0) {
+		return nil, domain.ErrInvalidTurn
+	}
+
+	if len(s.steps) == 0 {
+		return nil, ErrNoTurnSteps
+	}
+
+	targetTurn := input.ExpectedTurn + 1
+
+	execution, err := s.executions.GetByCharacterAndTargetTurn(
+		ctx,
+		input.CharacterID,
+		targetTurn,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if execution == nil {
+		return nil, ErrExecutionNotWaiting
+	}
+
+	if execution.Status == domain.ExecutionCompleted {
+		return toLifeState(execution.Result)
+	}
+
+	if execution.Status != domain.ExecutionWaitingForChoices {
+		return nil, ErrTurnConflict
+	}
+
+	if execution.State == nil || execution.State.PendingEvent == nil {
+		return nil, ErrExecutionNotWaiting
+	}
+
+	if execution.TotalSteps != len(s.steps) {
+		return nil, fmt.Errorf(
+			"execution step count mismatch: stored=%d configured=%d",
+			execution.TotalSteps,
+			len(s.steps),
+		)
+	}
+
+	pending := execution.State.PendingEvent
+
+	if execution.State.Life == nil {
+		return nil, ErrLifeNotFound
+	}
+
+	selected, err := s.choices.GetSelectedChoice(
+		ctx,
+		execution.State.Life.ID,
+		pending.EventID,
+		pending.Turn,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if selected == nil {
+		return nil, ErrChoiceNotSelected
+	}
+
+	return s.run(ctx, execution, input.ExpectedTurn, selected)
+}
+
+func (s *Service) run(
+	ctx context.Context,
+	execution *domain.TurnExecution,
+	expectedTurn uint64,
+	selectedChoice *SelectedChoice,
+) (*LifeState, error) {
+	if execution.CurrentStep < 0 ||
+		execution.CurrentStep > len(s.steps) {
+		return nil, fmt.Errorf(
+			"invalid execution step: current=%d total=%d",
+			execution.CurrentStep,
 			len(s.steps),
 		)
 	}
@@ -97,21 +206,8 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 
 	execution.Start(ownerID, now, leaseUntil)
 
-	state := &TurnState{
-		CharacterID:  input.CharacterID,
-		ExpectedTurn: input.ExpectedTurn,
-		ExecutionID:  execution.ID,
-	}
-
-	if execution.CurrentStep < 0 ||
-		execution.CurrentStep > len(s.steps) {
-		return nil, fmt.Errorf(
-			"invalid execution step: current=%d total=%d",
-			execution.CurrentStep,
-			len(s.steps),
-		)
-	}
-
+	state := restoreTurnState(execution, expectedTurn)
+	state.SelectedChoice = selectedChoice
 	for i := execution.CurrentStep; i < len(s.steps); i++ {
 		if err := ctx.Err(); err != nil {
 			return nil, s.failExecution(ctx, execution.ID, ownerID, err)
@@ -124,12 +220,15 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 		now = s.clock.Now()
 		leaseUntil = now.Add(executionLeaseDuration)
 
+		persistedState := toExecutionState(state)
+
 		if err := s.executions.SaveProgress(
 			ctx,
 			execution.ID,
 			ownerID,
 			i,
 			i+1,
+			persistedState,
 			now,
 			leaseUntil,
 		); err != nil {
@@ -137,8 +236,26 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 		}
 
 		execution.CurrentStep = i + 1
+		execution.State = persistedState
 		execution.UpdatedAt = now
 		execution.LeaseUntil = &leaseUntil
+
+		if state.PendingEvent != nil {
+			now = s.clock.Now()
+
+			if err := s.executions.WaitForChoices(
+				ctx,
+				execution.ID,
+				ownerID,
+				persistedState,
+				now,
+			); err != nil {
+				return nil, err
+			}
+
+			execution.WaitForChoices(now)
+			return nil, ErrChoiceNotSelected
+		}
 	}
 
 	if state.Life == nil {
@@ -171,7 +288,74 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 	return toLifeState(result)
 }
 
-func (s *Service) getOrCreateExecution(ctx context.Context, characterID string, targetTurn uint64) (*domain.TurnExecution, error) {
+func restoreTurnState(
+	execution *domain.TurnExecution,
+	expectedTurn uint64,
+) *TurnState {
+	state := &TurnState{
+		CharacterID:  execution.CharacterID,
+		ExpectedTurn: expectedTurn,
+		ExecutionID:  execution.ID,
+	}
+
+	if execution.State == nil {
+		return state
+	}
+
+	if execution.State.Life != nil {
+		life := execution.State.Life
+
+		state.Life = &LifeState{
+			CharacterID: life.CharacterID,
+			Age:         life.Age,
+			Turn:        life.Turn,
+			Year:        life.Year,
+			Month:       life.Month,
+			Day:         life.Day,
+		}
+	}
+
+	if execution.State.PendingEvent != nil {
+		event := execution.State.PendingEvent
+
+		state.PendingEvent = &PendingEvent{
+			EventID: event.EventID,
+			Turn:    event.Turn,
+		}
+	}
+
+	return state
+}
+
+func toExecutionState(state *TurnState) *domain.ExecutionState {
+	result := &domain.ExecutionState{}
+
+	if state.Life != nil {
+		result.Life = &domain.LifeState{
+			CharacterID: state.Life.CharacterID,
+			Age:         state.Life.Age,
+			Turn:        state.Life.Turn,
+			Year:        state.Life.Year,
+			Month:       state.Life.Month,
+			Day:         state.Life.Day,
+		}
+	}
+
+	if state.PendingEvent != nil {
+		result.PendingEvent = &domain.PendingEvent{
+			EventID: state.PendingEvent.EventID,
+			Turn:    state.PendingEvent.Turn,
+		}
+	}
+
+	return result
+}
+
+func (s *Service) getOrCreateExecution(
+	ctx context.Context,
+	characterID string,
+	targetTurn uint64,
+) (*domain.TurnExecution, error) {
 	execution, err := s.executions.GetByCharacterAndTargetTurn(
 		ctx,
 		characterID,
@@ -203,7 +387,6 @@ func (s *Service) getOrCreateExecution(ctx context.Context, characterID string, 
 			return nil, err
 		}
 
-		// Another request created this execution concurrently.
 		execution, err = s.executions.GetByCharacterAndTargetTurn(
 			ctx,
 			characterID,
@@ -212,6 +395,7 @@ func (s *Service) getOrCreateExecution(ctx context.Context, characterID string, 
 		if err != nil {
 			return nil, err
 		}
+
 		if execution == nil {
 			return nil, ErrTurnConflict
 		}
@@ -220,11 +404,17 @@ func (s *Service) getOrCreateExecution(ctx context.Context, characterID string, 
 	return execution, nil
 }
 
-func (s *Service) failExecution(ctx context.Context, executionID string, ownerID string, cause error) error {
+func (s *Service) failExecution(
+	ctx context.Context,
+	executionID string,
+	ownerID string,
+	cause error,
+) error {
 	failCtx := ctx
 
 	if ctx.Err() != nil {
 		var cancel context.CancelFunc
+
 		failCtx, cancel = context.WithTimeout(
 			context.Background(),
 			5*time.Second,
@@ -264,11 +454,11 @@ func toLifeState(result *domain.TurnResult) (*LifeState, error) {
 }
 
 func newExecutionID() (string, error) {
-	b := make([]byte, 16)
+	value := make([]byte, 16)
 
-	if _, err := rand.Read(b); err != nil {
+	if _, err := rand.Read(value); err != nil {
 		return "", err
 	}
 
-	return hex.EncodeToString(b), nil
+	return hex.EncodeToString(value), nil
 }

@@ -14,7 +14,7 @@ func (a *App) registerModules(ctx context.Context) error {
 	modules.Life.RegisterRoutes(api)
 	modules.Simulation.RegisterRoutes(api)
 	modules.Event.RegisterRoutes(api)
-	modules.PlayerChoise.RegisterRoutes(api)
+	modules.PlayerChoice.RegisterRoutes(api)
 
 	return nil
 }

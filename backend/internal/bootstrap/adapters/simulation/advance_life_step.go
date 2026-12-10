@@ -1,4 +1,4 @@
-package lifeadapter
+package simulationadapter
 
 import (
 	"context"
@@ -35,6 +35,7 @@ func (s *AdvanceLifeStep) Execute(
 		if errors.Is(err, lifeapp.ErrTurnConflict) {
 			return simulationapp.ErrTurnConflict
 		}
+
 		return err
 	}
 
@@ -43,6 +44,7 @@ func (s *AdvanceLifeStep) Execute(
 	}
 
 	state.Life = &simulationapp.LifeState{
+		ID:          life.ID,
 		CharacterID: life.CharacterID,
 		Age:         life.Age,
 		Turn:        life.Turn,

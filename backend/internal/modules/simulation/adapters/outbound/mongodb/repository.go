@@ -95,6 +95,7 @@ func (r *Repository) Claim(
 			"$or": bson.A{
 				bson.M{"status": domain.ExecutionPending},
 				bson.M{"status": domain.ExecutionFailed},
+				bson.M{"status": domain.ExecutionWaitingForChoices},
 				bson.M{
 					"status":      domain.ExecutionRunning,
 					"lease_until": bson.M{"$lte": now},
@@ -124,6 +125,7 @@ func (r *Repository) SaveProgress(
 	ownerID string,
 	expectedStep int,
 	nextStep int,
+	state *domain.ExecutionState,
 	now time.Time,
 	leaseUntil time.Time,
 ) error {
@@ -139,6 +141,7 @@ func (r *Repository) SaveProgress(
 		bson.M{
 			"$set": bson.M{
 				"current_step": nextStep,
+				"state":        toRecord(&domain.TurnExecution{State: state}).State,
 				"lease_until":  leaseUntil,
 				"updated_at":   now,
 			},
@@ -233,6 +236,44 @@ func (r *Repository) Complete(
 	}
 
 	if updateResult.MatchedCount == 0 {
+		return domain.ErrExecutionOwnershipLost
+	}
+
+	return nil
+}
+
+func (r *Repository) WaitForChoices(
+	ctx context.Context,
+	executionID string,
+	ownerID string,
+	state *domain.ExecutionState,
+	now time.Time,
+) error {
+	result, err := r.collection.UpdateOne(
+		ctx,
+		bson.M{
+			"_id":         executionID,
+			"status":      domain.ExecutionRunning,
+			"owner_id":    ownerID,
+			"lease_until": bson.M{"$gt": now},
+		},
+		bson.M{
+			"$set": bson.M{
+				"status":     domain.ExecutionWaitingForChoices,
+				"state":      toRecord(&domain.TurnExecution{State: state}).State,
+				"updated_at": now,
+			},
+			"$unset": bson.M{
+				"owner_id":    "",
+				"lease_until": "",
+			},
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	if result.MatchedCount == 0 {
 		return domain.ErrExecutionOwnershipLost
 	}
 

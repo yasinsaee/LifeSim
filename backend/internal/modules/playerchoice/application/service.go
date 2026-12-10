@@ -18,6 +18,12 @@ var (
 
 type UseCases interface {
 	Select(ctx context.Context, input SelectChoiceInput) (*domain.PlayerChoice, error)
+	GetSelectedChoice(
+		ctx context.Context,
+		lifeID string,
+		eventID string,
+		turn uint64,
+	) (*domain.PlayerChoice, error)
 }
 
 type Service struct {
@@ -126,4 +132,18 @@ func (s *Service) Select(ctx context.Context, input SelectChoiceInput) (*domain.
 	}
 
 	return selected, nil
+}
+
+func (s *Service) GetSelectedChoice(
+	ctx context.Context,
+	lifeID string,
+	eventID string,
+	turn uint64,
+) (*domain.PlayerChoice, error) {
+	return s.repo.GetByLifeEventTurn(
+		ctx,
+		lifeID,
+		eventID,
+		turn,
+	)
 }

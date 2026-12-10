@@ -5,10 +5,11 @@ import "time"
 type ExecutionStatus string
 
 const (
-	ExecutionPending   ExecutionStatus = "pending"
-	ExecutionRunning   ExecutionStatus = "running"
-	ExecutionCompleted ExecutionStatus = "completed"
-	ExecutionFailed    ExecutionStatus = "failed"
+	ExecutionPending           ExecutionStatus = "pending"
+	ExecutionRunning           ExecutionStatus = "running"
+	ExecutionWaitingForChoices ExecutionStatus = "waiting_for_choices"
+	ExecutionCompleted         ExecutionStatus = "completed"
+	ExecutionFailed            ExecutionStatus = "failed"
 )
 
 type TurnResult struct {
@@ -20,6 +21,26 @@ type TurnResult struct {
 	Day         int
 }
 
+type PendingEvent struct {
+	EventID string
+	Turn    uint64
+}
+
+type LifeState struct {
+	ID          string
+	CharacterID string
+	Age         uint16
+	Turn        uint64
+	Year        int
+	Month       int
+	Day         int
+}
+
+type ExecutionState struct {
+	Life         *LifeState
+	PendingEvent *PendingEvent
+}
+
 type TurnExecution struct {
 	ID          string
 	CharacterID string
@@ -29,6 +50,7 @@ type TurnExecution struct {
 	TotalSteps  int
 	OwnerID     string
 	LeaseUntil  *time.Time
+	State       *ExecutionState
 	Result      *TurnResult
 	StartedAt   time.Time
 	CompletedAt *time.Time
@@ -49,6 +71,7 @@ func NewTurnExecution(
 		TargetTurn:  targetTurn,
 		Status:      ExecutionPending,
 		TotalSteps:  totalSteps,
+		State:       &ExecutionState{},
 		StartedAt:   now,
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -64,6 +87,13 @@ func (e *TurnExecution) Start(ownerID string, now, leaseUntil time.Time) {
 		e.StartedAt = now
 	}
 
+	e.UpdatedAt = now
+}
+
+func (e *TurnExecution) WaitForChoices(now time.Time) {
+	e.Status = ExecutionWaitingForChoices
+	e.OwnerID = ""
+	e.LeaseUntil = nil
 	e.UpdatedAt = now
 }
 
