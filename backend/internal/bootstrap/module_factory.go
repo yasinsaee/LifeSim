@@ -13,6 +13,7 @@ import (
 	bootstrapmodules "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/modules"
 	simulationapp "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application"
 	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
+	"github.com/yasinsaee/LifeSim/backend/internal/platforms/random"
 )
 
 type Modules struct {
@@ -26,6 +27,7 @@ type Modules struct {
 
 func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 	systemClock := clock.NewSystemClock()
+	systemDice := random.NewDice()
 
 	character := bootstrapmodules.NewCharacterModule(db, systemClock)
 	world := bootstrapmodules.NewWorldModule(db)
@@ -36,6 +38,7 @@ func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 		db,
 		characterProvider,
 		systemClock,
+		*systemDice,
 	)
 
 	event, err := bootstrapmodules.NewEventModule(

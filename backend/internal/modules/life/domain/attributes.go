@@ -7,7 +7,26 @@ type Attributes struct {
 	Looks     uint8
 }
 
-func NewAttributes(health, happiness, smarts, looks uint8) (Attributes, error) {
+func NewRandomAttributes(dice Dice) (Attributes, error) {
+	if dice == nil {
+		return Attributes{}, ErrInvalidDice
+	}
+
+	return Attributes{
+		Health:    randomAttribute(dice, 60, 100),
+		Happiness: randomAttribute(dice, 40, 100),
+		Smarts:    randomAttribute(dice, 30, 100),
+		Looks:     randomAttribute(dice, 30, 100),
+	}, nil
+}
+
+func randomAttribute(dice Dice, min, max int) uint8 {
+	return uint8(min + dice.IntN(max-min+1))
+}
+
+func NewAttributes(
+	health, happiness, smarts, looks uint8,
+) (Attributes, error) {
 	attrs := Attributes{
 		Health:    health,
 		Happiness: happiness,
@@ -20,15 +39,6 @@ func NewAttributes(health, happiness, smarts, looks uint8) (Attributes, error) {
 	}
 
 	return attrs, nil
-}
-
-func DefaultAttributes() Attributes {
-	return Attributes{
-		Health:    100,
-		Happiness: 80,
-		Smarts:    50,
-		Looks:     50,
-	}
 }
 
 func (a Attributes) IsValid() bool {

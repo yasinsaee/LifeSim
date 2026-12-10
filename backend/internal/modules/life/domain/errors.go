@@ -15,4 +15,6 @@ var (
 	ErrInvalidAttributes   = errors.New("invalid attributes")
 	ErrInvalidMoney        = errors.New("invalid money")
 	ErrInvalidHistoryEntry = errors.New("invalid history entry")
+	ErrRevisionOverflow    = errors.New("life revision overflow")
+	ErrInvalidDice         = errors.New("invalid dice")
 )

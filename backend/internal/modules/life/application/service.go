@@ -29,12 +29,17 @@ type UseCases interface {
 		ctx context.Context,
 		input EndLifeInput,
 	) (*domain.Life, error)
+	ApplyEffect(
+		ctx context.Context,
+		input ApplyEffectInput,
+	) (*domain.Life, error)
 }
 
 type Service struct {
 	repo       Repository
 	characters CharacterProvider
 	clock      clock.Clock
+	dice       domain.Dice
 	newID      func() (string, error)
 }
 
@@ -52,12 +57,14 @@ func NewService(
 	repo Repository,
 	characters CharacterProvider,
 	systemClock clock.Clock,
+	dice domain.Dice,
 	opts ...Option,
 ) *Service {
 	service := &Service{
 		repo:       repo,
 		characters: characters,
 		clock:      systemClock,
+		dice:       dice,
 		newID:      randomID,
 	}
 
@@ -126,6 +133,7 @@ func (s *Service) Create(
 		input.CharacterID,
 		lifeBirthDate,
 		currentDate,
+		s.dice,
 	)
 	if err != nil {
 		return nil, err
@@ -192,9 +200,11 @@ func (s *Service) AdvanceTurn(
 	if err := life.AdvanceTurn(); err != nil {
 		return nil, err
 	}
-
 	life.LastExecutionID = input.ExecutionID
-	life.Revision++
+
+	if err := incrementRevision(life); err != nil {
+		return nil, err
+	}
 
 	if err := s.repo.SaveIfRevisionMatches(
 		ctx,
@@ -226,7 +236,9 @@ func (s *Service) End(
 		return nil, err
 	}
 
-	life.Revision++
+	if err := incrementRevision(life); err != nil {
+		return nil, err
+	}
 
 	if err := s.repo.SaveIfRevisionMatches(
 		ctx,
@@ -237,6 +249,54 @@ func (s *Service) End(
 	}
 
 	return life, nil
+}
+
+func (s *Service) ApplyEffect(ctx context.Context, input ApplyEffectInput) (*domain.Life, error) {
+	if input.CharacterID == "" {
+		return nil, domain.ErrInvalidCharacterID
+	}
+
+	life, err := s.Get(ctx, input.CharacterID)
+	if err != nil {
+		return nil, err
+	}
+
+	if life.Turn != input.ExpectedTurn {
+		return nil, ErrTurnConflict
+	}
+
+	expectedRevision := life.Revision
+
+	if err := life.ApplyEffect(
+		input.Delta,
+		input.Money,
+		input.Note,
+	); err != nil {
+		return nil, err
+	}
+
+	if err := incrementRevision(life); err != nil {
+		return nil, err
+	}
+
+	if err := s.repo.SaveIfRevisionMatches(
+		ctx,
+		life,
+		expectedRevision,
+	); err != nil {
+		return nil, err
+	}
+
+	return life, nil
+}
+
+func incrementRevision(life *domain.Life) error {
+	if life.Revision == ^uint64(0) {
+		return domain.ErrRevisionOverflow
+	}
+
+	life.Revision++
+	return nil
 }
 
 func randomID() (string, error) {

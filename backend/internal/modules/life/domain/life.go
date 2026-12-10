@@ -15,12 +15,7 @@ type Life struct {
 	Revision        uint64
 }
 
-func NewLife(
-	id string,
-	characterID string,
-	birthDate Date,
-	currentDate Date,
-) (*Life, error) {
+func NewLife(id string, characterID string, birthDate Date, currentDate Date, dice Dice) (*Life, error) {
 	if id == "" {
 		return nil, ErrInvalidID
 	}
@@ -38,6 +33,14 @@ func NewLife(
 		return nil, err
 	}
 
+	if dice == nil {
+		return nil, ErrInvalidDice
+	}
+	attributes, err := NewRandomAttributes(dice)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Life{
 		ID:          id,
 		CharacterID: characterID,
@@ -46,10 +49,9 @@ func NewLife(
 		Age:         age,
 		Turn:        0,
 		Status:      StatusAlive,
-		Attributes:  DefaultAttributes(),
+		Attributes:  attributes,
 		Money:       0,
 		History:     make([]HistoryEntry, 0),
-		Revision:    0,
 	}, nil
 }
 
