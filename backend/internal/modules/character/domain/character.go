@@ -44,6 +44,7 @@ func New(id, name string, gender Gender, attrs Attributes, now time.Time) (*Char
 		Gender:     gender,
 		Status:     StatusAlive,
 		Attributes: attrs,
+		BirthDate:  now,
 		CreatedAt:  now,
 		UpdatedAt:  now,
 	}

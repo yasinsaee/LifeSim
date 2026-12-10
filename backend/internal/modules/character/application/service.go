@@ -5,14 +5,14 @@ import (
 	crand "crypto/rand"
 	"encoding/hex"
 	"math/rand/v2"
-	"time"
 
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/character/domain"
+	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 )
 
 type Service struct {
 	repo  Repository
-	now   func() time.Time
+	clock clock.Clock
 	newID func() string
 	dice  domain.Dice
 }
@@ -21,20 +21,21 @@ var _ UseCases = (*Service)(nil)
 
 type Option func(*Service)
 
-func WithClock(now func() time.Time) Option  { return func(s *Service) { s.now = now } }
 func WithIDGenerator(f func() string) Option { return func(s *Service) { s.newID = f } }
 func WithDice(d domain.Dice) Option          { return func(s *Service) { s.dice = d } }
 
-func NewService(repo Repository, opts ...Option) *Service {
+func NewService(repo Repository, clock clock.Clock, opts ...Option) *Service {
 	s := &Service{
 		repo:  repo,
-		now:   func() time.Time { return time.Now().UTC() },
+		clock: clock,
 		newID: randomID,
 		dice:  stdDice{},
 	}
+
 	for _, opt := range opts {
 		opt(s)
 	}
+
 	return s
 }
 
@@ -43,7 +44,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*domain.Character
 	if err != nil {
 		return nil, err
 	}
-	c, err := domain.New(s.newID(), in.Name, gender, domain.RandomAttributes(s.dice), s.now())
+	c, err := domain.New(s.newID(), in.Name, gender, domain.RandomAttributes(s.dice), s.clock.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +78,7 @@ func (s *Service) update(ctx context.Context, id string, fn func(*domain.Charact
 	if err := fn(c); err != nil {
 		return nil, err
 	}
-	c.UpdatedAt = s.now()
+	c.UpdatedAt = s.clock.Now()
 	if err := s.repo.Save(ctx, c); err != nil {
 		return nil, err
 	}

@@ -35,8 +35,7 @@ type CharacterResponse struct {
 	Attributes AttributesResponse     `json:"attributes"`
 	Money      int                    `json:"money"`
 	History    []HistoryEntryResponse `json:"history"`
-	CreatedAt  time.Time              `json:"created_at"`
-	UpdatedAt  time.Time              `json:"updated_at"`
+	BirthDate  time.Time              `json:"birth_date"`
 }
 
 type ErrorResponse struct {
@@ -63,7 +62,6 @@ func toResponse(c *domain.Character) CharacterResponse {
 		},
 		Money:     c.Money,
 		History:   history,
-		CreatedAt: c.CreatedAt,
-		UpdatedAt: c.UpdatedAt,
+		BirthDate: c.BirthDate,
 	}
 }

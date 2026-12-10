@@ -11,10 +11,8 @@ type SimulationModule struct {
 	Service *simulationapp.Service
 }
 
-func NewSimulationModule(
-	life simulationapp.LifeProvider,
-) *SimulationModule {
-	service := simulationapp.NewService(life)
+func NewSimulationModule(steps ...simulationapp.TurnStep) *SimulationModule {
+	service := simulationapp.NewService(steps...)
 
 	return &SimulationModule{
 		Service: service,

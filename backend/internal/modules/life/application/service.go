@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/life/domain"
+	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 )
 
 var (
@@ -23,12 +24,14 @@ type UseCases interface {
 type Service struct {
 	repo       Repository
 	characters CharacterProvider
+	clock      clock.Clock
 }
 
-func NewService(repo Repository, characters CharacterProvider) *Service {
+func NewService(repo Repository, characters CharacterProvider, clock clock.Clock) *Service {
 	return &Service{
 		repo:       repo,
 		characters: characters,
+		clock:      clock,
 	}
 }
 
@@ -50,17 +53,26 @@ func (s *Service) Create(ctx context.Context, input CreateLifeInput) (*domain.Li
 		return nil, ErrLifeExists
 	}
 
-	birthDate := domain.Date{
-		Year:  character.BirthDate.Year(),
-		Month: int(character.BirthDate.Month()),
-		Day:   character.BirthDate.Day(),
+	birthDate := character.BirthDate.UTC()
+
+	lifeBirthDate := domain.Date{
+		Year:  birthDate.Year(),
+		Month: int(birthDate.Month()),
+		Day:   birthDate.Day(),
+	}
+	now := s.clock.Now()
+
+	currentDate := domain.Date{
+		Year:  now.Year(),
+		Month: int(now.Month()),
+		Day:   now.Day(),
 	}
 
 	life, err := domain.NewLife(
 		input.ID,
 		input.CharacterID,
-		birthDate,
-		input.CurrentDate,
+		lifeBirthDate,
+		currentDate,
 	)
 
 	if err != nil {

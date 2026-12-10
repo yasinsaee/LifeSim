@@ -6,6 +6,7 @@ import (
 	characteradapter "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters/character"
 	lifeadapter "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters/life"
 	bootstrapmodules "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/modules"
+	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 )
 
 type Modules struct {
@@ -16,25 +17,20 @@ type Modules struct {
 }
 
 func NewModules(db *mongo.Database) *Modules {
-	character := bootstrapmodules.NewCharacterModule(db)
+	// Shared dependencies.
+	systemClock := clock.NewSystemClock()
+
+	// Core modules.
+	character := bootstrapmodules.NewCharacterModule(db, systemClock)
 	world := bootstrapmodules.NewWorldModule(db)
 
-	characterProvider := characteradapter.NewLifeProvider(
-		character.Service,
-	)
+	// Life depends on Character.
+	characterProvider := characteradapter.NewLifeProvider(character.Service)
+	life := bootstrapmodules.NewLifeModule(db, characterProvider, systemClock)
 
-	life := bootstrapmodules.NewLifeModule(
-		db,
-		characterProvider,
-	)
-
-	lifeProvider := lifeadapter.NewSimulationProvider(
-		life.Service,
-	)
-
-	simulation := bootstrapmodules.NewSimulationModule(
-		lifeProvider,
-	)
+	// Simulation advances Life through a turn step.
+	advanceLifeStep := lifeadapter.NewAdvanceLifeStep(life.Service)
+	simulation := bootstrapmodules.NewSimulationModule(advanceLifeStep)
 
 	return &Modules{
 		Character:  character,

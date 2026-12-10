@@ -36,15 +36,9 @@ func toLifeResponse(life *domain.Life) LifeResponse {
 func (r CreateLifeRequest) toInput(id string) (application.CreateLifeInput, error) {
 	var input application.CreateLifeInput
 
-	currentDate, err := parseDate(r.CurrentDate)
-	if err != nil {
-		return input, err
-	}
-
 	input = application.CreateLifeInput{
 		ID:          id,
 		CharacterID: r.CharacterID,
-		CurrentDate: currentDate,
 	}
 
 	return input, nil

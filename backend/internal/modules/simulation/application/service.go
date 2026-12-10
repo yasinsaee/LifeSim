@@ -2,8 +2,14 @@ package application
 
 import (
 	"context"
+	"errors"
 
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/domain"
+)
+
+var (
+	ErrLifeNotFound = errors.New("life not found")
+	ErrNoTurnSteps  = errors.New("no turn steps configured")
 )
 
 type UseCases interface {
@@ -11,14 +17,14 @@ type UseCases interface {
 }
 
 type Service struct {
-	life LifeProvider
+	steps []TurnStep
 }
 
 var _ UseCases = (*Service)(nil)
 
-func NewService(life LifeProvider) *Service {
+func NewService(steps ...TurnStep) *Service {
 	return &Service{
-		life: life,
+		steps: steps,
 	}
 }
 
@@ -27,5 +33,23 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 		return nil, domain.ErrInvalidCharacterID
 	}
 
-	return s.life.AdvanceTurn(ctx, input.CharacterID)
+	if len(s.steps) == 0 {
+		return nil, ErrNoTurnSteps
+	}
+
+	state := &TurnState{
+		CharacterID: input.CharacterID,
+	}
+
+	for _, step := range s.steps {
+		if err := step.Execute(ctx, state); err != nil {
+			return nil, err
+		}
+	}
+
+	if state.Life == nil {
+		return nil, ErrLifeNotFound
+	}
+
+	return state.Life, nil
 }

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/life/application"
@@ -75,15 +74,6 @@ func (h *Handler) End(c echo.Context) error {
 	}
 
 	return c.JSON(http.StatusOK, toLifeResponse(life))
-}
-
-func parseDate(value string) (domain.Date, error) {
-	parsed, err := time.Parse("2006-01-02", value)
-	if err != nil {
-		return domain.Date{}, domain.ErrInvalidDate
-	}
-
-	return domain.NewDate(parsed.Year(), int(parsed.Month()), parsed.Day())
 }
 
 func newID() (string, error) {

@@ -17,6 +17,7 @@ type record struct {
 	Money      int              `bson:"money"`
 	History    []historyRecord  `bson:"history"`
 	Version    int64            `bson:"version"`
+	BirthDate  time.Time        `bson:"birth_date"`
 	CreatedAt  time.Time        `bson:"created_at"`
 	UpdatedAt  time.Time        `bson:"updated_at"`
 }
@@ -53,6 +54,7 @@ func toRecord(c *domain.Character) record {
 		Money:     c.Money,
 		History:   history,
 		Version:   c.Version,
+		BirthDate: c.BirthDate,
 		CreatedAt: c.CreatedAt,
 		UpdatedAt: c.UpdatedAt,
 	}
@@ -78,6 +80,7 @@ func (r record) toDomain() *domain.Character {
 		Money:     r.Money,
 		History:   history,
 		Version:   r.Version,
+		BirthDate: r.BirthDate,
 		CreatedAt: r.CreatedAt,
 		UpdatedAt: r.UpdatedAt,
 	}

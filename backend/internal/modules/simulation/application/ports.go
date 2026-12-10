@@ -1,9 +1,5 @@
 package application
 
-import (
-	"context"
-)
-
 type LifeState struct {
 	CharacterID string
 	Age         uint16
@@ -13,6 +9,7 @@ type LifeState struct {
 	Day         int
 }
 
-type LifeProvider interface {
-	AdvanceTurn(ctx context.Context, characterID string) (*LifeState, error)
+type TurnState struct {
+	CharacterID string
+	Life        *LifeState
 }

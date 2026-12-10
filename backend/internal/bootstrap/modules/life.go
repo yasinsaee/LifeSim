@@ -7,15 +7,16 @@ import (
 	liferest "github.com/yasinsaee/LifeSim/backend/internal/modules/life/adapters/inbound/rest"
 	lifemongo "github.com/yasinsaee/LifeSim/backend/internal/modules/life/adapters/outbound/mongodb"
 	lifeapp "github.com/yasinsaee/LifeSim/backend/internal/modules/life/application"
+	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 )
 
 type LifeModule struct {
 	Service *lifeapp.Service
 }
 
-func NewLifeModule(db *mongo.Database, characters lifeapp.CharacterProvider) *LifeModule {
+func NewLifeModule(db *mongo.Database, characters lifeapp.CharacterProvider, systemClock clock.Clock) *LifeModule {
 	repository := lifemongo.NewRepository(db)
-	service := lifeapp.NewService(repository, characters)
+	service := lifeapp.NewService(repository, characters, systemClock)
 
 	return &LifeModule{
 		Service: service,
