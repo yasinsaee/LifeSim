@@ -484,21 +484,6 @@ func (s *Service) waitingResponse(
 	}, nil
 }
 
-func toLifeState(result *domain.TurnResult) (*LifeState, error) {
-	if result == nil {
-		return nil, ErrLifeNotFound
-	}
-
-	return &LifeState{
-		CharacterID: result.CharacterID,
-		Age:         result.Age,
-		Turn:        result.Turn,
-		Year:        result.Year,
-		Month:       result.Month,
-		Day:         result.Day,
-	}, nil
-}
-
 func newExecutionID() (string, error) {
 	value := make([]byte, 16)
 
