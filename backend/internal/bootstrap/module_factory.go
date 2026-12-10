@@ -16,7 +16,7 @@ type Modules struct {
 	Simulation *bootstrapmodules.SimulationModule
 }
 
-func NewModules(db *mongo.Database) *Modules {
+func NewModules(db *mongo.Database) (*Modules, error) {
 	// Shared dependencies.
 	systemClock := clock.NewSystemClock()
 
@@ -30,12 +30,16 @@ func NewModules(db *mongo.Database) *Modules {
 
 	// Simulation advances Life through a turn step.
 	advanceLifeStep := lifeadapter.NewAdvanceLifeStep(life.Service)
-	simulation := bootstrapmodules.NewSimulationModule(advanceLifeStep)
+	simulation, err := bootstrapmodules.NewSimulationModule(db, systemClock, advanceLifeStep)
+
+	if err != nil {
+		return nil, err
+	}
 
 	return &Modules{
 		Character:  character,
 		World:      world,
 		Life:       life,
 		Simulation: simulation,
-	}
+	}, nil
 }

@@ -1,10 +1,22 @@
 package application
 
-type LifeState struct {
-	CharacterID string
-	Age         uint16
-	Turn        uint64
-	Year        int
-	Month       int
-	Day         int
+import (
+	"context"
+
+	"github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/domain"
+)
+
+type TurnStep interface {
+	Execute(ctx context.Context, state *TurnState) error
 }
+
+type ExecutionRepository interface {
+	Create(ctx context.Context, execution *domain.TurnExecution) error
+	GetByCharacterAndTargetTurn(
+		ctx context.Context,
+		characterID string,
+		targetTurn uint64,
+	) (*domain.TurnExecution, error)
+	Save(ctx context.Context, execution *domain.TurnExecution) error
+}
+

@@ -1,27 +1,37 @@
 package modules
 
 import (
-	"github.com/labstack/echo/v4"
+	"context"
 
+	"go.mongodb.org/mongo-driver/v2/mongo"
+
+	"github.com/labstack/echo/v4"
 	simulationrest "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/adapters/inbound/rest"
+	simulationmongo "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/adapters/outbound/mongodb"
 	simulationapp "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application"
+	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 )
 
 type SimulationModule struct {
 	Service *simulationapp.Service
 }
 
-func NewSimulationModule(steps ...simulationapp.TurnStep) *SimulationModule {
-	service := simulationapp.NewService(steps...)
+func NewSimulationModule(db *mongo.Database, systemClock clock.Clock, steps ...simulationapp.TurnStep) (*SimulationModule, error) {
+	repository := simulationmongo.NewRepository(db)
 
-	return &SimulationModule{
-		Service: service,
+	if err := repository.EnsureIndexes(context.Background()); err != nil {
+		return nil, err
 	}
+
+	service := simulationapp.NewService(
+		repository,
+		systemClock,
+		steps...,
+	)
+
+	return &SimulationModule{Service: service}, nil
 }
 
 func (m *SimulationModule) RegisterRoutes(api *echo.Group) {
-	simulationrest.RegisterRoutes(
-		api.Group("/simulations"),
-		m.Service,
-	)
+	simulationrest.RegisterRoutes(api.Group("/simulations"), m.Service)
 }
