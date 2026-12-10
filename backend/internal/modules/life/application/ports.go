@@ -11,7 +11,7 @@ type Repository interface {
 	Create(ctx context.Context, life *domain.Life) error
 	GetByCharacterID(ctx context.Context, characterID string) (*domain.Life, error)
 	Save(ctx context.Context, life *domain.Life) error
-	SaveIfTurnMatches(ctx context.Context, life *domain.Life, expectedTurn uint64) error
+	SaveIfStateMatches(ctx context.Context, life *domain.Life, expectedTurn uint64, expectedStatus domain.Status) error
 }
 type CharacterInfo struct {
 	ID        string

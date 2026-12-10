@@ -7,7 +7,6 @@ import (
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/life/application"
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/life/domain"
 	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 const collectionName = "life_states"
@@ -62,19 +61,28 @@ func (r *Repository) Save(ctx context.Context, life *domain.Life) error {
 	_, err := r.collection.UpdateOne(
 		ctx,
 		map[string]any{"_id": life.ID},
-		map[string]any{"$set": toRecord(life)},
-		options.UpdateOne(),
+		map[string]any{
+			"$set": map[string]any{
+				"character_id": life.CharacterID,
+				"birth_date":   life.BirthDate,
+				"current_date": life.CurrentDate,
+				"age":          life.Age,
+				"turn":         life.Turn,
+				"status":       life.Status,
+			},
+		},
 	)
 
 	return err
 }
 
-func (r *Repository) SaveIfTurnMatches(ctx context.Context, life *domain.Life, expectedTurn uint64) error {
+func (r *Repository) SaveIfStateMatches(ctx context.Context, life *domain.Life, expectedTurn uint64, expectedStatus domain.Status) error {
 	result, err := r.collection.UpdateOne(
 		ctx,
 		map[string]any{
-			"_id":  life.ID,
-			"turn": expectedTurn,
+			"_id":    life.ID,
+			"turn":   expectedTurn,
+			"status": expectedStatus,
 		},
 		map[string]any{
 			"$set": map[string]any{

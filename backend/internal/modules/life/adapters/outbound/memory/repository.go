@@ -58,7 +58,7 @@ func (r *Repository) Save(ctx context.Context, life *domain.Life) error {
 	return nil
 }
 
-func (r *Repository) SaveIfTurnMatches(ctx context.Context,life *domain.Life,expectedTurn uint64,) error {
+func (r *Repository) SaveIfStateMatches(ctx context.Context, life *domain.Life, expectedTurn uint64, expectedStatus domain.Status) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -67,7 +67,7 @@ func (r *Repository) SaveIfTurnMatches(ctx context.Context,life *domain.Life,exp
 		return application.ErrLifeNotFound
 	}
 
-	if current.Turn != expectedTurn {
+	if current.Turn != expectedTurn || current.Status != expectedStatus {
 		return application.ErrTurnConflict
 	}
 

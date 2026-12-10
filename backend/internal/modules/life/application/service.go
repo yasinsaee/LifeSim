@@ -113,11 +113,14 @@ func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*dom
 		return nil, ErrTurnConflict
 	}
 
+	expectedTurn := life.Turn
+	expectedStatus := life.Status
+
 	if err := life.AdvanceTurn(); err != nil {
 		return nil, err
 	}
 
-	if err := s.repo.SaveIfTurnMatches(ctx, life, input.ExpectedTurn); err != nil {
+	if err := s.repo.SaveIfStateMatches(ctx, life, expectedTurn, expectedStatus); err != nil {
 		return nil, err
 	}
 
@@ -130,11 +133,14 @@ func (s *Service) End(ctx context.Context, input EndLifeInput) (*domain.Life, er
 		return nil, err
 	}
 
+	expectedTurn := life.Turn
+	expectedStatus := life.Status
+
 	if err := life.End(); err != nil {
 		return nil, err
 	}
 
-	if err := s.repo.Save(ctx, life); err != nil {
+	if err := s.repo.SaveIfStateMatches(ctx, life, expectedTurn, expectedStatus); err != nil {
 		return nil, err
 	}
 
