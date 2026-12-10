@@ -40,5 +40,5 @@ func NewPlayerChoiceModule(ctx context.Context, db *mongo.Database, systemClock 
 }
 
 func (p *PlayerChoiceModule) RegisterRoutes(api *echo.Group) {
-	playerchoicerest.RegisterRoutes(api.Group("/event"), p.Service)
+	playerchoicerest.RegisterRoutes(api.Group("/player-choice"), p.Service)
 }
