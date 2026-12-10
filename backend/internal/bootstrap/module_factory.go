@@ -1,7 +1,10 @@
+
 package bootstrap
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
@@ -16,10 +19,10 @@ type Modules struct {
 	World      *bootstrapmodules.WorldModule
 	Life       *bootstrapmodules.LifeModule
 	Simulation *bootstrapmodules.SimulationModule
+	Event      *bootstrapmodules.EventModule
 }
 
 func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
-	// Shared dependencies.
 	systemClock := clock.NewSystemClock()
 
 	// Core modules.
@@ -32,8 +35,23 @@ func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 
 	// Simulation advances Life through a turn step.
 	advanceLifeStep := lifeadapter.NewAdvanceLifeStep(life.Service)
-	simulation, err := bootstrapmodules.NewSimulationModule(ctx, db, systemClock, advanceLifeStep)
+	simulation, err := bootstrapmodules.NewSimulationModule(
+		ctx,
+		db,
+		systemClock,
+		advanceLifeStep,
+	)
+	if err != nil {
+		return nil, err
+	}
 
+	// Event module.
+	event, err := bootstrapmodules.NewEventModule(
+		ctx,
+		db,
+		systemClock,
+		newEventID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -43,5 +61,16 @@ func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 		World:      world,
 		Life:       life,
 		Simulation: simulation,
+		Event:      event,
 	}, nil
+}
+
+func newEventID() (string, error) {
+	value := make([]byte, 16)
+
+	if _, err := rand.Read(value); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(value), nil
 }

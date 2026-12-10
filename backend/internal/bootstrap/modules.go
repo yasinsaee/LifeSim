@@ -13,6 +13,7 @@ func (a *App) registerModules(ctx context.Context) error {
 	modules.World.RegisterRoutes(api)
 	modules.Life.RegisterRoutes(api)
 	modules.Simulation.RegisterRoutes(api)
+	modules.Event.RegisterRoutes(api)
 
 	return nil
 }
