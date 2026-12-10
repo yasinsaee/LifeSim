@@ -104,9 +104,22 @@ func (s *Service) Get(
 }
 
 func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*domain.Life, error) {
+	if input.ExecutionID == "" {
+		return nil, domain.ErrInvalidExecutionID
+	}
+
+	if input.ExpectedTurn == ^uint64(0) {
+		return nil, domain.ErrInvalidTurn
+	}
+
 	life, err := s.Get(ctx, input.CharacterID)
 	if err != nil {
 		return nil, err
+	}
+
+	if life.Turn == input.ExpectedTurn+1 &&
+		life.LastExecutionID == input.ExecutionID {
+		return life, nil
 	}
 
 	if life.Turn != input.ExpectedTurn {
@@ -120,7 +133,14 @@ func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*dom
 		return nil, err
 	}
 
-	if err := s.repo.SaveIfStateMatches(ctx, life, expectedTurn, expectedStatus); err != nil {
+	life.LastExecutionID = input.ExecutionID
+
+	if err := s.repo.SaveIfStateMatches(
+		ctx,
+		life,
+		expectedTurn,
+		expectedStatus,
+	); err != nil {
 		return nil, err
 	}
 

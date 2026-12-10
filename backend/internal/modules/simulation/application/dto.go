@@ -1,3 +1,4 @@
+
 package application
 
 type AdvanceInput struct {
@@ -8,6 +9,7 @@ type AdvanceInput struct {
 type TurnState struct {
 	CharacterID  string
 	ExpectedTurn uint64
+	ExecutionID  string
 	Life         *LifeState
 }
 

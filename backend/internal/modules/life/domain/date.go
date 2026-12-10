@@ -3,9 +3,9 @@ package domain
 import "fmt"
 
 type Date struct {
-	Year  int `bson:"year" json:"year"`
-	Month int `bson:"month" json:"month"`
-	Day   int `bson:"day" json:"day"`
+	Year  int
+	Month int
+	Day   int 
 }
 
 func NewDate(year, month, day int) (Date, error) {

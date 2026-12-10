@@ -63,12 +63,13 @@ func (r *Repository) Save(ctx context.Context, life *domain.Life) error {
 		map[string]any{"_id": life.ID},
 		map[string]any{
 			"$set": map[string]any{
-				"character_id": life.CharacterID,
-				"birth_date":   life.BirthDate,
-				"current_date": life.CurrentDate,
-				"age":          life.Age,
-				"turn":         life.Turn,
-				"status":       life.Status,
+				"character_id":      life.CharacterID,
+				"birth_date":        life.BirthDate,
+				"current_date":      life.CurrentDate,
+				"age":               life.Age,
+				"turn":              life.Turn,
+				"status":            life.Status,
+				"last_execution_id": life.LastExecutionID,
 			},
 		},
 	)
@@ -86,10 +87,11 @@ func (r *Repository) SaveIfStateMatches(ctx context.Context, life *domain.Life, 
 		},
 		map[string]any{
 			"$set": map[string]any{
-				"current_date": life.CurrentDate,
-				"age":          life.Age,
-				"turn":         life.Turn,
-				"status":       life.Status,
+				"current_date":      life.CurrentDate,
+				"age":               life.Age,
+				"turn":              life.Turn,
+				"status":            life.Status,
+				"last_execution_id": life.LastExecutionID,
 			},
 		},
 	)

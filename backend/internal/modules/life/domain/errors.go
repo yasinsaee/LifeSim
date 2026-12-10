@@ -11,4 +11,5 @@ var (
 	ErrLifeAlreadyEnded   = errors.New("life has already ended")
 	ErrLifeNotStarted     = errors.New("life has not started")
 	ErrInvalidTurn        = errors.New("invalid turn")
+	ErrInvalidExecutionID = errors.New("invalid execution id")
 )

@@ -1,13 +1,14 @@
 package domain
 
 type Life struct {
-	ID          string `bson:"_id"`
-	CharacterID string `bson:"character_id"`
-	BirthDate   Date   `bson:"birth_date"`
-	CurrentDate Date   `bson:"current_date"`
-	Age         uint16 `bson:"age"`
-	Turn        uint64 `bson:"turn"`
-	Status      Status `bson:"status"`
+	ID              string
+	CharacterID     string
+	BirthDate       Date
+	CurrentDate     Date
+	Age             uint16
+	Turn            uint64
+	Status          Status
+	LastExecutionID string
 }
 
 func NewLife(id string, characterID string, birthDate Date, currentDate Date) (*Life, error) {

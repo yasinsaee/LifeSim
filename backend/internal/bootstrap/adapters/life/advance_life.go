@@ -27,6 +27,7 @@ func (s *AdvanceLifeStep) Execute(
 		lifeapp.AdvanceTurnInput{
 			CharacterID:  state.CharacterID,
 			ExpectedTurn: state.ExpectedTurn,
+			ExecutionID:  state.ExecutionID,
 		},
 	)
 
