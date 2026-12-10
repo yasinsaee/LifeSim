@@ -72,10 +72,15 @@ func (r *Repository) GetByID(
 	ctx context.Context,
 	id string,
 ) (*domain.Event, error) {
+	objectID, err := bson.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, domain.ErrInvalidEventID
+	}
+
 	var record EventRecord
 
-	err := r.collection.FindOne(ctx, bson.M{
-		"_id": id,
+	err = r.collection.FindOne(ctx, bson.M{
+		"_id": objectID,
 	}).Decode(&record)
 
 	if errors.Is(err, mongo.ErrNoDocuments) {

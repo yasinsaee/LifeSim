@@ -40,3 +40,30 @@ type SelectedChoice struct {
 	ChoiceID string
 	Turn     uint64
 }
+
+type TurnStatus string
+
+const (
+	TurnStatusCompleted         TurnStatus = "completed"
+	TurnStatusWaitingForChoices TurnStatus = "waiting_for_choices"
+)
+
+type TurnResponse struct {
+	Status       TurnStatus
+	Life         *LifeState
+	PendingEvent *EventDetails
+}
+
+type EventDetails struct {
+	ID          string
+	Code        string
+	Title       string
+	Description string
+	Choices     []EventChoice
+}
+
+type EventChoice struct {
+	ID          string
+	Text        string
+	Description string
+}

@@ -66,8 +66,14 @@ type ExecutionRepository interface {
 type EventProvider interface {
 	SelectEligibleEvent(
 		ctx context.Context,
+		executionID string,
 		age uint16,
 	) (*PendingEvent, error)
+
+	GetEventDetails(
+		ctx context.Context,
+		eventID string,
+	) (*EventDetails, error)
 }
 
 type ChoiceProvider interface {

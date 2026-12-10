@@ -11,6 +11,7 @@ import (
 	playerchoiceadapter "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters/playerchoice"
 	simulationadapter "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters/simulation"
 	bootstrapmodules "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/modules"
+	simulationapp "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application"
 	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
 )
 
@@ -64,13 +65,18 @@ func NewModules(ctx context.Context, db *mongo.Database) (*Modules, error) {
 
 	advanceLifeStep := simulationadapter.NewAdvanceLifeStep(life.Service)
 	choiceProvider := simulationadapter.NewChoiceProvider(playerChoice.Service)
+	eventProvider := simulationadapter.NewEventProvider(event.Service)
+
+	generateEventStep := simulationapp.NewGenerateEventStep(eventProvider)
 
 	simulation, err := bootstrapmodules.NewSimulationModule(
 		ctx,
 		db,
 		systemClock,
 		choiceProvider,
+		eventProvider,
 		advanceLifeStep,
+		generateEventStep,
 	)
 	if err != nil {
 		return nil, err

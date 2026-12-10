@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/event/domain"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type AgeRangeRecord struct {
@@ -18,22 +19,27 @@ type ChoiceRecord struct {
 }
 
 type EventRecord struct {
-	ID          string               `bson:"_id"`
-	Code        string               `bson:"code"`
-	Title       string               `bson:"title"`
-	Description string               `bson:"description,omitempty"`
+	ID          bson.ObjectID       `bson:"_id,omitempty"`
+	Code        string              `bson:"code"`
+	Title       string              `bson:"title"`
+	Description string              `bson:"description,omitempty"`
 	Category    domain.EventCategory `bson:"category"`
 	Status      domain.EventStatus   `bson:"status"`
-	Weight      uint32               `bson:"weight"`
-	AgeRange    AgeRangeRecord       `bson:"age_range"`
-	Choices     []ChoiceRecord       `bson:"choices"`
-	CreatedAt   time.Time            `bson:"created_at"`
-	UpdatedAt   time.Time            `bson:"updated_at"`
+	Weight      uint32              `bson:"weight"`
+	AgeRange    AgeRangeRecord      `bson:"age_range"`
+	Choices     []ChoiceRecord      `bson:"choices"`
+	CreatedAt   time.Time           `bson:"created_at"`
+	UpdatedAt   time.Time           `bson:"updated_at"`
 }
 
 func toRecord(event *domain.Event) *EventRecord {
+	objectID, err := bson.ObjectIDFromHex(event.ID)
+	if err != nil {
+		objectID = bson.NewObjectID()
+	}
+
 	record := &EventRecord{
-		ID:          event.ID,
+		ID:          objectID,
 		Code:        event.Code,
 		Title:       event.Title,
 		Description: event.Description,
@@ -62,7 +68,7 @@ func toRecord(event *domain.Event) *EventRecord {
 
 func toDomain(record *EventRecord) *domain.Event {
 	event := &domain.Event{
-		ID:          record.ID,
+		ID:          record.ID.Hex(),
 		Code:        record.Code,
 		Title:       record.Title,
 		Description: record.Description,

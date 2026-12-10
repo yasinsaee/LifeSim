@@ -21,6 +21,7 @@ func NewSimulationModule(
 	db *mongo.Database,
 	systemClock clock.Clock,
 	choiceProvider simulationapp.ChoiceProvider,
+	eventProvider simulationapp.EventProvider,
 	steps ...simulationapp.TurnStep,
 ) (*SimulationModule, error) {
 	repository := simulationmongo.NewRepository(db)
@@ -32,6 +33,7 @@ func NewSimulationModule(
 	service := simulationapp.NewService(
 		repository,
 		choiceProvider,
+		eventProvider,
 		systemClock,
 		steps...,
 	)
