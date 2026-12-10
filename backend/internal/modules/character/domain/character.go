@@ -24,7 +24,8 @@ type Character struct {
 	Attributes Attributes
 	Money      int
 	History    []HistoryEntry
-	Version    int64 
+	Version    int64
+	BirthDate  time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
