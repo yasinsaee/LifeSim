@@ -9,8 +9,10 @@ func (a *App) registerModules() error {
 	db := a.mongo.Database()
 
 	character := bootstrapmodules.NewCharacterModule(db)
+	world := bootstrapmodules.NewWorldModule(db)
 
 	character.RegisterRoutes(api)
+	world.RegisterRoutes(api)
 
 	return nil
 }
