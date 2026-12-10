@@ -1,29 +1,14 @@
 package bootstrap
 
-import (
-    "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/adapters"
-    bootstrapmodules "github.com/yasinsaee/LifeSim/backend/internal/bootstrap/modules"
-)
-
 func (a *App) registerModules() error {
-    api := a.echo.Group("/api/v1")
-    db := a.mongo.Database()
+	api := a.echo.Group("/api/v1")
 
-    characterModule := bootstrapmodules.NewCharacterModule(db)
-    worldModule := bootstrapmodules.NewWorldModule(db)
+	modules := NewModules(a.mongo.Database())
 
-    characterProvider := adapters.NewCharacterProvider(
-        characterModule.Service,
-    )
+	modules.Character.RegisterRoutes(api)
+	modules.World.RegisterRoutes(api)
+	modules.Life.RegisterRoutes(api)
+	modules.Simulation.RegisterRoutes(api)
 
-    lifeModule := bootstrapmodules.NewLifeModule(
-        db,
-        characterProvider,
-    )
-
-    characterModule.RegisterRoutes(api)
-    worldModule.RegisterRoutes(api)
-    lifeModule.RegisterRoutes(api)
-
-    return nil
+	return nil
 }
