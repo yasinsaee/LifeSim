@@ -12,6 +12,7 @@ var (
 	ErrLifeNotFound      = errors.New("life not found")
 	ErrLifeExists        = errors.New("life already exists")
 	ErrCharacterNotFound = errors.New("character not found")
+	ErrTurnConflict      = errors.New("turn conflict")
 )
 
 type UseCases interface {
@@ -108,11 +109,15 @@ func (s *Service) AdvanceTurn(ctx context.Context, input AdvanceTurnInput) (*dom
 		return nil, err
 	}
 
+	if life.Turn != input.ExpectedTurn {
+		return nil, ErrTurnConflict
+	}
+
 	if err := life.AdvanceTurn(); err != nil {
 		return nil, err
 	}
 
-	if err := s.repo.Save(ctx, life); err != nil {
+	if err := s.repo.SaveIfTurnMatches(ctx, life, input.ExpectedTurn); err != nil {
 		return nil, err
 	}
 

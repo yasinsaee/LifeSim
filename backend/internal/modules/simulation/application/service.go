@@ -10,6 +10,7 @@ import (
 var (
 	ErrLifeNotFound = errors.New("life not found")
 	ErrNoTurnSteps  = errors.New("no turn steps configured")
+	ErrTurnConflict = errors.New("turn conflict")
 )
 
 type UseCases interface {
@@ -38,7 +39,8 @@ func (s *Service) Advance(ctx context.Context, input AdvanceInput) (*LifeState, 
 	}
 
 	state := &TurnState{
-		CharacterID: input.CharacterID,
+		CharacterID:  input.CharacterID,
+		ExpectedTurn: input.ExpectedTurn,
 	}
 
 	for _, step := range s.steps {

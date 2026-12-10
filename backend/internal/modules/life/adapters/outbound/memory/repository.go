@@ -57,3 +57,20 @@ func (r *Repository) Save(ctx context.Context, life *domain.Life) error {
 	r.lives[life.CharacterID] = *life
 	return nil
 }
+
+func (r *Repository) SaveIfTurnMatches(ctx context.Context,life *domain.Life,expectedTurn uint64,) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	current, exists := r.lives[life.CharacterID]
+	if !exists {
+		return application.ErrLifeNotFound
+	}
+
+	if current.Turn != expectedTurn {
+		return application.ErrTurnConflict
+	}
+
+	r.lives[life.CharacterID] = *life
+	return nil
+}

@@ -6,7 +6,8 @@ type CreateLifeInput struct {
 }
 
 type AdvanceTurnInput struct {
-	CharacterID string
+	CharacterID  string
+	ExpectedTurn uint64
 }
 
 type EndLifeInput struct {

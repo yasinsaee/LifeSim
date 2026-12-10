@@ -2,6 +2,7 @@ package lifeadapter
 
 import (
 	"context"
+	"errors"
 
 	lifeapp "github.com/yasinsaee/LifeSim/backend/internal/modules/life/application"
 	simulationapp "github.com/yasinsaee/LifeSim/backend/internal/modules/simulation/application"
@@ -24,10 +25,15 @@ func (s *AdvanceLifeStep) Execute(
 	life, err := s.life.AdvanceTurn(
 		ctx,
 		lifeapp.AdvanceTurnInput{
-			CharacterID: state.CharacterID,
+			CharacterID:  state.CharacterID,
+			ExpectedTurn: state.ExpectedTurn,
 		},
 	)
+
 	if err != nil {
+		if errors.Is(err, lifeapp.ErrTurnConflict) {
+			return simulationapp.ErrTurnConflict
+		}
 		return err
 	}
 

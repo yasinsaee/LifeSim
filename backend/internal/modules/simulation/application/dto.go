@@ -7,5 +7,12 @@ type TurnStep interface {
 }
 
 type AdvanceInput struct {
-	CharacterID string
+	CharacterID  string
+	ExpectedTurn uint64
+}
+
+type TurnState struct {
+	CharacterID  string
+	ExpectedTurn uint64
+	Life         *LifeState
 }

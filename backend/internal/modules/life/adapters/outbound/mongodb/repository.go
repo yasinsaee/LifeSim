@@ -68,3 +68,30 @@ func (r *Repository) Save(ctx context.Context, life *domain.Life) error {
 
 	return err
 }
+
+func (r *Repository) SaveIfTurnMatches(ctx context.Context, life *domain.Life, expectedTurn uint64) error {
+	result, err := r.collection.UpdateOne(
+		ctx,
+		map[string]any{
+			"_id":  life.ID,
+			"turn": expectedTurn,
+		},
+		map[string]any{
+			"$set": map[string]any{
+				"current_date": life.CurrentDate,
+				"age":          life.Age,
+				"turn":         life.Turn,
+				"status":       life.Status,
+			},
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	if result.MatchedCount == 0 {
+		return application.ErrTurnConflict
+	}
+
+	return nil
+}

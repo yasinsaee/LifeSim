@@ -11,6 +11,10 @@ type AdvanceResponse struct {
 	Day         int    `json:"day"`
 }
 
+type AdvanceRequest struct {
+	ExpectedTurn *uint64 `json:"expected_turn"`
+}
+
 func toAdvanceResponse(state *application.LifeState) *AdvanceResponse {
 	if state == nil {
 		return nil

@@ -8,8 +8,3 @@ type LifeState struct {
 	Month       int
 	Day         int
 }
-
-type TurnState struct {
-	CharacterID string
-	Life        *LifeState
-}
