@@ -10,5 +10,4 @@ func RegisterRoutes(g *echo.Group, uc application.UseCases) {
 
 	g.POST("/characters", h.Create)
 	g.GET("/characters/:id", h.Get)
-	g.POST("/characters/:id/age-up", h.AgeUp)
 }

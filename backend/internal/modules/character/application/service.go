@@ -1,10 +1,11 @@
+
 package application
 
 import (
 	"context"
-	crand "crypto/rand"
+	"crypto/rand"
 	"encoding/hex"
-	"math/rand/v2"
+	"errors"
 
 	"github.com/yasinsaee/LifeSim/backend/internal/modules/character/domain"
 	"github.com/yasinsaee/LifeSim/backend/internal/platforms/clock"
@@ -13,84 +14,87 @@ import (
 type Service struct {
 	repo  Repository
 	clock clock.Clock
-	newID func() string
-	dice  domain.Dice
+	newID func() (string, error)
 }
 
 var _ UseCases = (*Service)(nil)
 
 type Option func(*Service)
 
-func WithIDGenerator(f func() string) Option { return func(s *Service) { s.newID = f } }
-func WithDice(d domain.Dice) Option          { return func(s *Service) { s.dice = d } }
+func WithIDGenerator(generator func() (string, error)) Option {
+	return func(s *Service) {
+		s.newID = generator
+	}
+}
 
-func NewService(repo Repository, clock clock.Clock, opts ...Option) *Service {
-	s := &Service{
+func NewService(
+	repo Repository,
+	systemClock clock.Clock,
+	opts ...Option,
+) *Service {
+	service := &Service{
 		repo:  repo,
-		clock: clock,
+		clock: systemClock,
 		newID: randomID,
-		dice:  stdDice{},
 	}
 
-	for _, opt := range opts {
-		opt(s)
+	for _, option := range opts {
+		option(service)
 	}
 
-	return s
+	return service
 }
 
-func (s *Service) Create(ctx context.Context, in CreateInput) (*domain.Character, error) {
-	gender, err := domain.ParseGender(in.Gender)
+func (s *Service) Create(
+	ctx context.Context,
+	input CreateInput,
+) (*domain.Character, error) {
+	gender, err := domain.ParseGender(input.Gender)
 	if err != nil {
 		return nil, err
 	}
-	c, err := domain.New(s.newID(), in.Name, gender, domain.RandomAttributes(s.dice), s.clock.Now())
+
+	id, err := s.newID()
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.Create(ctx, c); err != nil {
+
+	now := s.clock.Now()
+
+	character, err := domain.New(
+		id,
+		input.Name,
+		gender,
+		now,
+	)
+	if err != nil {
 		return nil, err
 	}
-	return c, nil
+
+	if err := s.repo.Create(ctx, character); err != nil {
+		return nil, err
+	}
+
+	return character, nil
 }
 
-func (s *Service) Get(ctx context.Context, id string) (*domain.Character, error) {
+func (s *Service) Get(
+	ctx context.Context,
+	id string,
+) (*domain.Character, error) {
+	if id == "" {
+		return nil, domain.ErrInvalidID
+	}
+
 	return s.repo.Get(ctx, id)
 }
 
-func (s *Service) AgeUp(ctx context.Context, id string) (*domain.Character, error) {
-	return s.update(ctx, id, func(c *domain.Character) error {
-		return c.AgeUp(s.dice)
-	})
-}
+func randomID() (string, error) {
+	value := make([]byte, 16)
 
-func (s *Service) ApplyEffect(ctx context.Context, id string, in EffectInput) (*domain.Character, error) {
-	return s.update(ctx, id, func(c *domain.Character) error {
-		return c.ApplyEffect(in.Delta, in.Money, in.Note)
-	})
-}
-
-func (s *Service) update(ctx context.Context, id string, fn func(*domain.Character) error) (*domain.Character, error) {
-	c, err := s.repo.Get(ctx, id)
-	if err != nil {
-		return nil, err
+	if _, err := rand.Read(value); err != nil {
+		return "", errors.New("generate character id: " + err.Error())
 	}
-	if err := fn(c); err != nil {
-		return nil, err
-	}
-	c.UpdatedAt = s.clock.Now()
-	if err := s.repo.Save(ctx, c); err != nil {
-		return nil, err
-	}
-	return c, nil
-}
 
-type stdDice struct{}
-
-func (stdDice) IntN(n int) int { return rand.IntN(n) }
-
-func randomID() string {
-	b := make([]byte, 16)
-	_, _ = crand.Read(b)
-	return hex.EncodeToString(b)
+	return hex.EncodeToString(value), nil
 }

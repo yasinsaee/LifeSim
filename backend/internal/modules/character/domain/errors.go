@@ -8,4 +8,5 @@ var (
 	ErrDead          = errors.New("character is dead")
 	ErrInvalidName   = errors.New("name must be 1-40 characters")
 	ErrInvalidGender = errors.New("gender must be male, female or non_binary")
+	ErrInvalidID     = errors.New("invalid id")
 )
